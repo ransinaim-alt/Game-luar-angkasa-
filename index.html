@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Space Jet Runner</title>
+<style>
+body{
+  margin:0;
+  overflow:hidden;
+  background:black;
+  touch-action:none;
+  font-family:Arial, sans-serif;
+}
+#game{
+  position:relative;
+  width:100vw;
+  height:100vh;
+  overflow:hidden;
+}
+.star{
+  position:absolute;
+  width:2px;
+  height:2px;
+  background:white;
+  opacity:.8;
+}
+#player{
+  position:absolute;
+  left:40px;
+  top:50%;
+  width:40px;
+  height:30px;
+  background:cyan;
+  clip-path: polygon(0 50%, 70% 0, 100% 50%, 70% 100%);
+}
+.enemy{
+  position:absolute;
+  width:35px;
+  height:35px;
+  background:#ff4444;
+  border-radius:50%;
+}
+.bonus{
+  position:absolute;
+  width:20px;
+  height:20px;
+  background:yellow;
+  clip-path: polygon(
+    50% 0%, 61% 35%, 98% 35%, 
+    68% 57%, 79% 91%, 
+    50% 70%, 21% 91%, 
+    32% 57%, 2% 35%, 
+    39% 35%
+  );
+}
+#hud{
+  position:absolute;
+  top:10px;
+  left:10px;
+  color:white;
+  font-size:18px;
+}
+#gameOver{
+  display:none;
+  position:absolute;
+  inset:0;
+  background:rgba(0,0,0,.8);
+  color:white;
+  font-size:28px;
+  justify-content:center;
+  align-items:center;
+  flex-direction:column;
+}
+button{
+  margin-top:20px;
+  padding:10px 25px;
+  font-size:18px;
+  border:none;
+  border-radius:8px;
+}
+</style>
+</head>
+<body>
+
+<div id="game">
+  <div id="player"></div>
+  <div id="hud">Score: 0<br>High: 0</div>
+
+  <div id="gameOver">
+    <div id="finalText"></div>
+    <button onclick="location.reload()">Main Lagi</button>
+  </div>
+</div>
+
+<script>
+const game=document.getElementById("game");
+const player=document.getElementById("player");
+const hud=document.getElementById("hud");
+const gameOverScreen=document.getElementById("gameOver");
+const finalText=document.getElementById("finalText");
+
+// GAME VAR
+let py=window.innerHeight/2;
+let score=0;
+let speed=4;
+let playing=true;
+
+// HIGH SCORE
+let highScore=localStorage.getItem("spaceHigh")||0;
+hud.innerHTML=`Score: 0<br>High: ${highScore}`;
+
+// TOUCH MOVE
+let lastY=null;
+game.addEventListener("touchstart",e=>{
+  lastY=e.touches[0].clientY;
+});
+game.addEventListener("touchmove",e=>{
+  const y=e.touches[0].clientY;
+  py+=y-lastY;
+  if(py<0)py=0;
+  if(py>window.innerHeight-30)py=window.innerHeight-30;
+  player.style.top=py+"px";
+  lastY=y;
+});
+
+// STAR BACKGROUND
+function createStar(){
+  const s=document.createElement("div");
+  s.className="star";
+  s.style.left=window.innerWidth+"px";
+  s.style.top=Math.random()*window.innerHeight+"px";
+  game.appendChild(s);
+  function move(){
+    let x=parseFloat(s.style.left);
+    x-=speed;
+    s.style.left=x+"px";
+    if(x<0)s.remove();
+    else requestAnimationFrame(move);
+  }
+  move();
+}
+setInterval(createStar,50);
+
+// METEOR
+function spawnEnemy(){
+  if(!playing)return;
+  const e=document.createElement("div");
+  e.className="enemy";
+  e.style.left=window.innerWidth+"px";
+  e.style.top=Math.random()*(window.innerHeight-40)+"px";
+  game.appendChild(e);
+
+  function move(){
+    if(!playing)return;
+    let x=parseFloat(e.style.left);
+    x-=speed+2;
+    e.style.left=x+"px";
+
+    const p=player.getBoundingClientRect();
+    const m=e.getBoundingClientRect();
+
+    if(p.left<m.right && p.right>m.left && p.top<m.bottom && p.bottom>m.top){
+      gameOver();
+    }
+
+    if(x<-50){
+      e.remove();
+    }else requestAnimationFrame(move);
+  }
+  move();
+}
+setInterval(spawnEnemy,1200);
+
+// BONUS STAR
+function spawnBonus(){
+  if(!playing)return;
+  const b=document.createElement("div");
+  b.className="bonus";
+  b.style.left=window.innerWidth+"px";
+  b.style.top=Math.random()*(window.innerHeight-30)+"px";
+  game.appendChild(b);
+
+  function move(){
+    if(!playing)return;
+    let x=parseFloat(b.style.left);
+    x-=speed;
+    b.style.left=x+"px";
+
+    const p=player.getBoundingClientRect();
+    const o=b.getBoundingClientRect();
+
+    if(p.left<o.right && p.right>o.left && p.top<o.bottom && p.bottom>o.top){
+      score+=5;
+      b.remove();
+    }
+
+    if(x<-40)b.remove();
+    else requestAnimationFrame(move);
+  }
+  move();
+}
+setInterval(spawnBonus,2500);
+
+// SCORE LOOP
+setInterval(()=>{
+  if(!playing)return;
+  score++;
+  speed+=0.02;
+  hud.innerHTML=`Score: ${score}<br>High: ${highScore}`;
+},500);
+
+function gameOver(){
+  playing=false;
+  if(score>highScore){
+    highScore=score;
+    localStorage.setItem("spaceHigh",score);
+  }
+  finalText.innerHTML=`GAME OVER<br>Score: ${score}<br>High Score: ${highScore}`;
+  gameOverScreen.style.display="flex";
+}
+</script>
+
+</body>
+</html>
